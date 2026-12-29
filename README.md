@@ -9,3 +9,4 @@ Sistema de cobros: quién venció, a quién cobrarle y cuánto entró hoy.
 - `supabase/migrations`: cambios de la base de datos.
 - `supabase/tests/reglas.sql`: pruebas de permisos y reglas (no dejan datos).
 - `diseno`: diseño aprobado.
+- `diseno/icono.svg`: ícono provisional. Para poner el logo, reemplázalo y ejecuta `node scripts/iconos.mjs`.

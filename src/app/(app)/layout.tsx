@@ -1,3 +1,4 @@
+import { ActualizarAlVolver } from "@/components/actualizar-al-volver";
 import { MenuInferior, MenuLateral } from "@/components/navegacion";
 import { requerirPerfil } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
@@ -14,6 +15,7 @@ export default async function LayoutPrivado({ children }: { children: React.Reac
 
   return (
     <div className="lg:flex">
+      <ActualizarAlVolver />
       <MenuLateral nombre={perfil.nombre} esDuena={perfil.rol === "duena"} vencidos={count ?? 0} />
       <main className="min-w-0 flex-1 lg:pb-12">
         <div className="mx-auto max-w-6xl">{children}</div>

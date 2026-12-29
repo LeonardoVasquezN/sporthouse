@@ -1,13 +1,28 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { UserPlusIcon } from "@phosphor-icons/react/ssr";
+import { Cabecera } from "@/components/ui";
+import { leerSocios } from "@/lib/datos";
+import { ListaSocios } from "./lista";
 
 export const metadata: Metadata = { title: "Socios" };
 
-// Provisional: se construye en la fase 4.
-export default function Pagina() {
+export default async function Socios() {
+  const socios = await leerSocios();
   return (
-    <section className="px-5 pt-7 lg:px-9">
-      <h1 className="font-titulo text-3xl font-bold">Socios</h1>
-      <p className="mt-1 text-gris">Esta pantalla llega en la siguiente fase.</p>
-    </section>
+    <>
+      <Cabecera
+        titulo="Socios"
+        accion={
+          <Link
+            href="/socios/nuevo"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-[14px] border border-white/40 px-4 font-bold transition-colors hover:bg-white/10 lg:h-[50px] lg:border-borde lg:px-5 lg:text-[17px] lg:hover:bg-suave"
+          >
+            <UserPlusIcon size={20} /> Nuevo socio
+          </Link>
+        }
+      />
+      <ListaSocios socios={socios} />
+    </>
   );
 }

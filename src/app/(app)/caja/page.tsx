@@ -1,13 +1,80 @@
 import type { Metadata } from "next";
+import { CheckCircleIcon, WalletIcon } from "@phosphor-icons/react/ssr";
+import { Aviso, Cabecera, Vacio } from "@/components/ui";
+import { leerPagosDelDia } from "@/lib/datos";
+import { esFecha, fechaCorta, hoyLima, nombreMetodo, soles, sumar } from "@/lib/formato";
+import { requerirPerfil } from "@/lib/sesion";
+import type { Metodo } from "@/lib/tipos";
+import { ElegirFecha } from "./elegir-fecha";
+import { FilaPago } from "./fila-pago";
 
-export const metadata: Metadata = { title: "Caja" };
+export const metadata: Metadata = { title: "Caja del día" };
 
-// Provisional: se construye en la fase 4.
-export default function Pagina() {
+export default async function Caja({ searchParams }: PageProps<"/caja">) {
+  const { fecha: pedida, pago } = await searchParams;
+  const hoy = hoyLima();
+  const fecha = esFecha(pedida) && pedida < hoy ? pedida : hoy;
+  const [perfil, { vigentes, anulados }] = await Promise.all([requerirPerfil(), leerPagosDelDia(fecha)]);
+
+  const total = (metodo?: Metodo) =>
+    soles(sumar(vigentes.filter((p) => !metodo || p.metodo === metodo).map((p) => p.monto)));
+  const recien = vigentes.find((p) => p.id === pago);
+  const n = vigentes.length;
+  const esDuena = perfil.rol === "duena";
+
   return (
-    <section className="px-5 pt-7 lg:px-9">
-      <h1 className="font-titulo text-3xl font-bold">Caja</h1>
-      <p className="mt-1 text-gris">Esta pantalla llega en la siguiente fase.</p>
-    </section>
+    <>
+      <Cabecera titulo={fecha === hoy ? "Caja de hoy" : `Caja del ${fechaCorta(fecha)}`}>
+        <dl className="mt-2 flex gap-[30px] lg:mt-4 lg:gap-14">
+          {[
+            ["Total", total()],
+            ["Efectivo", total("efectivo")],
+            ["Yape", total("yape")],
+          ].map(([nombre, monto]) => (
+            <div key={nombre}>
+              <dt className="text-sm text-claro lg:text-gris">{nombre}</dt>
+              <dd className="font-titulo text-[clamp(24px,8vw,33px)] leading-10 font-bold whitespace-nowrap">{monto}</dd>
+            </div>
+          ))}
+        </dl>
+      </Cabecera>
+
+      <div className="px-5 pt-5 lg:px-9">
+        {recien && (
+          <div className="mb-4">
+            <Aviso tono="verde" icono={<CheckCircleIcon size={22} weight="fill" />}>
+              Pago registrado: {soles(recien.monto)} con {nombreMetodo[recien.metodo]}.
+            </Aviso>
+          </div>
+        )}
+        <div className="flex items-center justify-between">
+          <h2 className="font-titulo text-[22px] font-bold">{n === 1 ? "1 pago" : `${n} pagos`}</h2>
+          <ElegirFecha fecha={fecha} hoy={hoy} />
+        </div>
+        {n === 0 ? (
+          <Vacio
+            icono={<WalletIcon size={28} />}
+            titulo={fecha === hoy ? "Hoy no hay pagos todavía" : "Ese día no hubo pagos"}
+          />
+        ) : (
+          <ul>
+            {vigentes.map((p) => (
+              <FilaPago key={p.id} pago={p} esDuena={esDuena} />
+            ))}
+          </ul>
+        )}
+        {anulados.length > 0 && (
+          <section className="mt-7">
+            <h2 className="font-titulo text-[22px] font-bold">Anulados</h2>
+            <p className="text-sm text-gris">No cuentan en la caja.</p>
+            <ul>
+              {anulados.map((p) => (
+                <FilaPago key={p.id} pago={p} esDuena={esDuena} />
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </>
   );
 }

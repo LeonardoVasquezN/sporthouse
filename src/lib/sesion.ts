@@ -25,3 +25,14 @@ export const obtenerPerfil = cache(async (): Promise<Perfil | null> => {
 export async function requerirPerfil(): Promise<Perfil> {
   return (await obtenerPerfil()) ?? redirect("/login");
 }
+
+// Para acciones: si se cae la conexión devuelve null y el formulario no se pierde.
+export async function perfilParaAccion(): Promise<Perfil | null> {
+  let perfil: Perfil | null;
+  try {
+    perfil = await obtenerPerfil();
+  } catch {
+    return null;
+  }
+  return perfil ?? redirect("/login");
+}

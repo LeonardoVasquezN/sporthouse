@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar, EtiquetaCobrar, Insignia } from "@/components/ui";
 import { cuando, mayuscula, soles, textoVencimiento } from "@/lib/formato";
+import { rutaFicha } from "@/lib/rutas";
 import type { Socio } from "@/lib/tipos";
 
 const FILA = "group flex items-center gap-3 border-b border-linea py-2.5";
@@ -10,7 +11,7 @@ export function FilaCobrar({ socio }: { socio: Socio }) {
   const vencido = socio.estado === "vencido";
   return (
     <li>
-      <Link href={`/socios/${socio.id}`} className={FILA}>
+      <Link href={rutaFicha(socio.id)} className={FILA}>
         <Avatar nombre={socio.nombre} rojo={vencido} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{socio.nombre}</span>
@@ -27,7 +28,7 @@ export function FilaCobrar({ socio }: { socio: Socio }) {
 export function FilaPronto({ socio }: { socio: Socio }) {
   return (
     <li>
-      <Link href={`/socios/${socio.id}`} className={FILA}>
+      <Link href={rutaFicha(socio.id)} className={FILA}>
         <Avatar nombre={socio.nombre} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{socio.nombre}</span>

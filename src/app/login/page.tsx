@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Hexagonos } from "@/components/hexagonos";
 import { Marca } from "@/components/marca";
-import { obtenerPerfil } from "@/lib/sesion";
 import { FormularioLogin } from "./formulario";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function Login() {
-  if (await obtenerPerfil()) redirect("/");
+export default function Login() {
   return (
     <main className="min-h-dvh lg:grid lg:grid-cols-[2fr_3fr]">
       <header className="relative overflow-hidden bg-carbon px-[22px] pt-[calc(56px+env(safe-area-inset-top))] pb-12 text-white lg:p-12">

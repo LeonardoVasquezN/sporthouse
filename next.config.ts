@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
-// Sin cacheComponents: los cobros y la caja se leen siempre frescos, y la
-// pantalla de pago debe empezar limpia cada vez que se abre.
+// La app sale como archivos estáticos (carpeta out): Cloudflare solo los
+// entrega y así entra en su plan gratis. Los datos los pide el navegador.
 const nextConfig: NextConfig = {
+  output: "export",
   devIndicators: false, // tapaba el botón Inicio en el celular
   turbopack: {
     rules: {

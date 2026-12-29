@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import {
   CalendarCheckIcon,
   CircleNotchIcon,
@@ -9,9 +9,10 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { Aviso, ROJO } from "@/components/ui";
-import { enviarSinReiniciar } from "@/lib/enviar";
+import { enviarSinReiniciar, useAccionYSeguir } from "@/lib/enviar";
 import { fechaCompleta, soles, sumarPeriodo } from "@/lib/formato";
 import type { Metodo, Plan } from "@/lib/tipos";
+import { nuevaClave } from "@/lib/clave";
 import { registrarPago, type EstadoAccion } from "../acciones";
 
 const OPCION =
@@ -24,18 +25,18 @@ const METODOS: { valor: Metodo; texto: string; Icono: typeof MoneyIcon }[] = [
 ];
 
 export function FormularioPago(props: {
-  clave: string;
   hoy: string;
   socio: { id: string; plan_id: number; vencimiento: string | null } | null;
   planes: Plan[];
 }) {
   const { hoy, socio, planes } = props;
-  const [clave] = useState(props.clave);
+  // Nace una vez por visita: un doble toque llega con la misma clave.
+  const [clave] = useState(nuevaClave);
   const [planId, setPlanId] = useState(
     () => (planes.find((p) => p.id === socio?.plan_id) ?? (planes.length === 1 ? planes[0] : undefined))?.id,
   );
   const [metodo, setMetodo] = useState<Metodo>();
-  const [estado, accion, enviando] = useActionState<EstadoAccion, FormData>(registrarPago, {});
+  const [estado, accion, enviando] = useAccionYSeguir<EstadoAccion>(registrarPago);
   const plan = planes.find((p) => p.id === planId);
 
   // Vista previa; la fecha definitiva la calcula la base con la misma regla.

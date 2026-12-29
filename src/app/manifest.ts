@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 
 // Instalable y a pantalla completa. Sin service worker a propósito: no hay
 // modo offline, así la caja y los vencimientos nunca salen de una copia vieja.
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",

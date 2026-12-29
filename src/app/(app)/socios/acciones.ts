@@ -1,15 +1,13 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { mensajeDeError, SIN_CONEXION } from "@/lib/errores";
+import { mensajeDeError } from "@/lib/errores";
 import { esFecha, hoyLima, sumarPeriodo } from "@/lib/formato";
-import { perfilParaAccion } from "@/lib/sesion";
-import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { rutaFicha } from "@/lib/rutas";
+import { supabase } from "@/lib/supabase/cliente";
 
 export type EstadoSocio = {
   error?: string;
+  /** Pantalla que sigue. */
+  ir?: string;
   campos?: Partial<Record<"nombre" | "celular" | "plan" | "vencimiento", string[]>>;
   /** Hay otro socio con ese celular: se pide confirmar. */
   repetido?: { celular: string; aviso: string };
@@ -29,10 +27,11 @@ const esquema = z.object({
     .refine((v) => v === null || v <= sumarPeriodo(hoyLima(), 24, 0), "La fecha está muy lejos. Revisa el año"),
 });
 
-export async function guardarSocio(id: string | null, _: EstadoSocio, datos: FormData): Promise<EstadoSocio> {
-  const perfil = await perfilParaAccion();
-  if (!perfil) return { error: SIN_CONEXION };
-  if (id !== null && !z.uuid().safeParse(id).success) return { error: "El socio no existe." };
+export async function guardarSocio(
+  id: string | null,
+  _: EstadoSocio,
+  datos: FormData,
+): Promise<EstadoSocio> {
   const r = esquema.safeParse({
     nombre: datos.get("nombre") ?? "",
     celular: datos.get("celular") ?? "",
@@ -41,10 +40,9 @@ export async function guardarSocio(id: string | null, _: EstadoSocio, datos: For
   });
   if (!r.success) return { campos: z.flattenError(r.error).fieldErrors };
   const { nombre, celular, plan, vencimiento } = r.data;
-  const supabase = await crearClienteServidor();
 
   if (datos.get("confirmado") !== celular) {
-    let consulta = supabase.from("socios").select("nombre").eq("celular", celular).limit(1);
+    let consulta = supabase().from("socios").select("nombre").eq("celular", celular).limit(1);
     if (id) consulta = consulta.neq("id", id);
     const { data, error } = await consulta;
     if (error) return { error: "No se pudo guardar. Revisa tu internet y vuelve a intentar." };
@@ -55,18 +53,17 @@ export async function guardarSocio(id: string | null, _: EstadoSocio, datos: For
   }
 
   const fila: Record<string, unknown> = { nombre, celular, plan_id: plan };
-  // Después de crear, el vencimiento inicial solo lo cambia la dueña.
-  if (id === null || perfil.rol === "duena") fila.vencimiento_inicial = vencimiento;
+  // Al editar, el campo solo le sale a la dueña; la base también lo exige.
+  if (id === null || datos.has("vencimiento")) fila.vencimiento_inicial = vencimiento;
   if (id !== null) fila.activo = datos.get("activo") === "on";
 
   const { data, error } = await (id === null
-    ? supabase.from("socios").insert(fila)
-    : supabase.from("socios").update(fila).eq("id", id)
+    ? supabase().from("socios").insert(fila)
+    : supabase().from("socios").update(fila).eq("id", id)
   )
     .select("id")
     .single();
   if (error) return { error: mensajeDeError(error, "No se pudo guardar. Revisa tu internet y vuelve a intentar.") };
 
-  revalidatePath("/", "layout");
-  redirect(id === null && !vencimiento ? `/pagos/nuevo?socio=${data.id}` : `/socios/${data.id}`);
+  return { ir: id === null && !vencimiento ? `/pagos/nuevo?socio=${data.id}` : rutaFicha(data.id) };
 }

@@ -1,4 +1,4 @@
-export default function Cargando() {
+export function Cargando() {
   return (
     <div role="status" aria-label="Cargando">
       <div className="h-[150px] bg-carbon px-[22px] pt-[calc(34px+env(safe-area-inset-top))] lg:h-[86px] lg:bg-white lg:px-9">

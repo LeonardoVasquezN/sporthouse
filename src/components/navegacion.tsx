@@ -12,9 +12,9 @@ import {
   UsersIcon,
   WalletIcon,
 } from "@phosphor-icons/react";
-import { salir } from "@/app/login/acciones";
 import { Hexagonos } from "@/components/hexagonos";
 import { Marca } from "@/components/marca";
+import { cerrarSesion } from "@/lib/supabase/cliente";
 
 const ENLACES = [
   { href: "/", texto: "Inicio", Icono: HouseIcon },
@@ -112,14 +112,14 @@ export function MenuInferior() {
 
 export function BotonSalir() {
   return (
-    <form action={salir}>
-      <button
-        aria-label="Cerrar sesión"
-        title="Cerrar sesión"
-        className="grid size-11 place-items-center rounded-xl text-claro transition-colors hover:bg-white/10 hover:text-white"
-      >
-        <SignOutIcon size={22} />
-      </button>
-    </form>
+    <button
+      type="button"
+      onClick={cerrarSesion}
+      aria-label="Cerrar sesión"
+      title="Cerrar sesión"
+      className="grid size-11 place-items-center rounded-xl text-claro transition-colors hover:bg-white/10 hover:text-white"
+    >
+      <SignOutIcon size={22} />
+    </button>
   );
 }

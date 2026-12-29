@@ -5,6 +5,7 @@ import { CircleNotchIcon } from "@phosphor-icons/react";
 import { BORDE, CAMPO } from "@/components/ui";
 import { enviarSinReiniciar } from "@/lib/enviar";
 import { numero } from "@/lib/formato";
+import { refrescar } from "@/lib/usar-datos";
 import type { Plan } from "@/lib/tipos";
 import { guardarPlan, type EstadoPlan } from "./acciones";
 
@@ -18,7 +19,11 @@ export function FilaPlan({ plan }: { plan: Plan }) {
   const original = numero(plan.precio).replace(",", "");
   const [precio, setPrecio] = useState(original);
   const [activo, setActivo] = useState(plan.activo);
-  const [estado, accion, enviando] = useActionState<EstadoPlan, FormData>(guardarPlan, {});
+  const [estado, accion, enviando] = useActionState<EstadoPlan, FormData>(async (previo, datos) => {
+    const r = await guardarPlan(previo, datos);
+    if (r.listo) refrescar();
+    return r;
+  }, {});
   const cambio = precio.trim() !== original || activo !== plan.activo;
 
   return (

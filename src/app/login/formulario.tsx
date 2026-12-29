@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CircleNotchIcon, EyeIcon, EyeSlashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { leerSesion } from "@/lib/sesion";
 import { entrar, type EstadoLogin } from "./acciones";
 
 const CAMPO =
@@ -9,6 +11,19 @@ const CAMPO =
 
 export function FormularioLogin() {
   const [estado, accion, enviando] = useActionState<EstadoLogin, FormData>(entrar, {});
+  const router = useRouter();
+  const { listo } = estado;
+  const ocupado = enviando || !!listo;
+
+  useEffect(() => {
+    if (listo) router.replace("/");
+  }, [listo, router]);
+
+  // Quien ya entró en este equipo pasa directo.
+  useEffect(() => {
+    leerSesion().then((s) => s && router.replace("/"), () => {});
+  }, [router]);
+
   const [visible, setVisible] = useState(false);
   const { correo: errorCorreo, clave: errorClave } = estado.campos ?? {};
 
@@ -74,11 +89,11 @@ export function FormularioLogin() {
       </div>
 
       <button
-        disabled={enviando}
+        disabled={ocupado}
         className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-rojo text-lg font-bold text-white transition-colors hover:bg-rojo-oscuro disabled:opacity-70"
       >
-        {enviando && <CircleNotchIcon size={22} className="animate-spin" />}
-        {enviando ? "Entrando…" : "Entrar"}
+        {ocupado && <CircleNotchIcon size={22} className="animate-spin" />}
+        {ocupado ? "Entrando…" : "Entrar"}
       </button>
     </form>
   );

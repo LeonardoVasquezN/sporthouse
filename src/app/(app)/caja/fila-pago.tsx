@@ -6,6 +6,8 @@ import { CircleNotchIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react
 import { Aviso, BORDE, CAMPO, ROJO } from "@/components/ui";
 import { enviarSinReiniciar } from "@/lib/enviar";
 import { fechaMedia, hora, nombreMetodo, soles } from "@/lib/formato";
+import { rutaFicha } from "@/lib/rutas";
+import { refrescar } from "@/lib/usar-datos";
 import type { Pago } from "@/lib/tipos";
 import { anularPago, type EstadoAccion } from "../pagos/acciones";
 
@@ -55,7 +57,10 @@ function Detalle({ pago, esDuena, cerrar }: { pago: Pago; esDuena: boolean; cerr
   const [anulando, setAnulando] = useState(false);
   const [estado, accion, enviando] = useActionState<EstadoAccion, FormData>(async (previo, datos) => {
     const r = await anularPago(previo, datos);
-    if (r.listo) cerrar();
+    if (r.listo) {
+      cerrar();
+      refrescar();
+    }
     return r;
   }, {});
 
@@ -110,7 +115,7 @@ function Detalle({ pago, esDuena, cerrar }: { pago: Pago; esDuena: boolean; cerr
       ) : (
         <div className="mt-5 grid gap-2.5">
           {pago.socio_id && (
-            <Link href={`/socios/${pago.socio_id}`} className={BORDE}>
+            <Link href={rutaFicha(pago.socio_id)} className={BORDE}>
               Ver ficha
             </Link>
           )}

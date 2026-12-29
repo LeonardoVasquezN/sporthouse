@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { CircleNotchIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { Aviso, CAMPO, ROJO } from "@/components/ui";
-import { enviarSinReiniciar } from "@/lib/enviar";
+import { enviarSinReiniciar, useAccionYSeguir } from "@/lib/enviar";
 import { soles } from "@/lib/formato";
 import type { Plan, Socio } from "@/lib/tipos";
 import { guardarSocio, type EstadoSocio } from "./acciones";
 
 export function FormularioSocio({ socio, planes, esDuena }: { socio?: Socio; planes: Plan[]; esDuena: boolean }) {
-  const [estado, accion, enviando] = useActionState<EstadoSocio, FormData>(guardarSocio.bind(null, socio?.id ?? null), {});
+  const [estado, accion, enviando] = useAccionYSeguir<EstadoSocio>(guardarSocio.bind(null, socio?.id ?? null));
   const [nombre, setNombre] = useState(socio?.nombre ?? "");
   const [celular, setCelular] = useState(socio?.celular ?? "");
   const [plan, setPlan] = useState(socio?.plan_id ?? planes[0]?.id);

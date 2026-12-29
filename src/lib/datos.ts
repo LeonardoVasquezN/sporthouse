@@ -1,7 +1,4 @@
-import "server-only";
-import { cache } from "react";
-import { requerirPerfil } from "@/lib/sesion";
-import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { supabase } from "@/lib/supabase/cliente";
 import type { Pago, Plan, Socio } from "@/lib/tipos";
 
 const CAMPOS_PAGO =
@@ -17,13 +14,11 @@ function revisar<T>(r: { data: T; error: unknown }, que: string): NonNullable<T>
 }
 
 /** Todos los socios, primero los que llevan más tiempo vencidos. */
-export const leerSocios = cache(async (): Promise<Socio[]> => {
-  await requerirPerfil();
-  const supabase = await crearClienteServidor();
+export async function leerSocios(): Promise<Socio[]> {
   const socios: Socio[] = [];
   for (let desde = 0; ; desde += TANDA) {
     const tanda = revisar(
-      await supabase
+      await supabase()
         .from("socios_estado")
         .select("*")
         .order("vencimiento", { ascending: true, nullsFirst: false })
@@ -35,7 +30,7 @@ export const leerSocios = cache(async (): Promise<Socio[]> => {
     socios.push(...tanda);
     if (tanda.length < TANDA) return socios;
   }
-});
+}
 
 export async function leerPorCobrar() {
   const activos = (await leerSocios()).filter((s) => s.activo);
@@ -46,18 +41,14 @@ export async function leerPorCobrar() {
 }
 
 export async function leerSocio(id: string): Promise<Socio | null> {
-  await requerirPerfil();
-  const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from("socios_estado").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabase().from("socios_estado").select("*").eq("id", id).maybeSingle();
   if (error) throw new Error("No se pudo leer el socio", { cause: error });
   return data as Socio | null;
 }
 
 export async function leerPagosDeSocio(id: string, cuantos = 6): Promise<Pago[]> {
-  await requerirPerfil();
-  const supabase = await crearClienteServidor();
   return revisar(
-    await supabase
+    await supabase()
       .from("pagos")
       .select(CAMPOS_PAGO)
       .eq("socio_id", id)
@@ -68,10 +59,8 @@ export async function leerPagosDeSocio(id: string, cuantos = 6): Promise<Pago[]>
 }
 
 export async function leerPagosDelDia(fecha: string) {
-  await requerirPerfil();
-  const supabase = await crearClienteServidor();
   const pagos = revisar(
-    await supabase
+    await supabase()
       .from("pagos")
       .select(CAMPOS_PAGO)
       .eq("fecha", fecha)
@@ -85,7 +74,15 @@ export async function leerPagosDelDia(fecha: string) {
 }
 
 export async function leerPlanes(): Promise<Plan[]> {
-  await requerirPerfil();
-  const supabase = await crearClienteServidor();
-  return revisar(await supabase.from("planes").select("*").order("id"), "los planes") as Plan[];
+  return revisar(await supabase().from("planes").select("*").order("id"), "los planes") as Plan[];
+}
+
+export async function contarVencidos() {
+  const { count, error } = await supabase()
+    .from("socios_estado")
+    .select("id", { count: "exact", head: true })
+    .eq("estado", "vencido")
+    .eq("activo", true);
+  if (error) throw new Error("No se pudo contar los vencidos", { cause: error });
+  return count ?? 0;
 }

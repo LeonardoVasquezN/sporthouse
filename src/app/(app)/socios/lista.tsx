@@ -8,6 +8,7 @@ import { PESTANAS, pestana } from "@/components/pestanas";
 import { Avatar, EtiquetaCobrar, Insignia, SUBRAYADO, tonoDe, Vacio } from "@/components/ui";
 import { buscarSocios } from "@/lib/buscar";
 import { cuando, fechaMedia } from "@/lib/formato";
+import { rutaFicha } from "@/lib/rutas";
 import type { Socio } from "@/lib/tipos";
 
 const FILTROS = {
@@ -82,7 +83,7 @@ export function ListaSocios({ socios }: { socios: Socio[] }) {
               return (
                 <li key={s.id}>
                   <Link
-                    href={`/socios/${s.id}`}
+                    href={rutaFicha(s.id)}
                     className="group flex items-center gap-3 border-b border-linea py-2.5 lg:grid lg:grid-cols-[2.3fr_1fr_1.2fr_1.4fr_110px] lg:gap-4 lg:py-[7px]"
                   >
                     <span className="flex min-w-0 flex-1 items-center gap-3">

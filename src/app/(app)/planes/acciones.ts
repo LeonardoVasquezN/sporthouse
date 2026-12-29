@@ -1,10 +1,6 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { mensajeDeError, SIN_CONEXION } from "@/lib/errores";
-import { perfilParaAccion } from "@/lib/sesion";
-import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { mensajeDeError } from "@/lib/errores";
+import { supabase } from "@/lib/supabase/cliente";
 
 export type EstadoPlan = { error?: string; listo?: boolean };
 
@@ -20,20 +16,15 @@ const esquema = z.object({
 });
 
 export async function guardarPlan(_: EstadoPlan, datos: FormData): Promise<EstadoPlan> {
-  const perfil = await perfilParaAccion();
-  if (!perfil) return { error: SIN_CONEXION };
-  if (perfil.rol !== "duena") return { error: "Solo la dueña puede cambiar los planes." };
   const r = esquema.safeParse({ id: datos.get("id"), precio: datos.get("precio") ?? "" });
   if (!r.success) return { error: r.error.issues[0].message };
 
-  const supabase = await crearClienteServidor();
-  const { error } = await supabase
+  const { error } = await supabase()
     .from("planes")
     .update({ precio: r.data.precio, activo: datos.get("activo") === "on" })
     .eq("id", r.data.id)
     .select("id")
     .single();
   if (error) return { error: mensajeDeError(error, "No se pudo guardar. Revisa tu internet y vuelve a intentar.") };
-  revalidatePath("/", "layout");
   return { listo: true };
 }

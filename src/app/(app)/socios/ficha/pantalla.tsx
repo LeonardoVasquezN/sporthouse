@@ -1,16 +1,18 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { CheckCircleIcon, PencilSimpleIcon } from "@phosphor-icons/react/ssr";
+import { useSearchParams } from "next/navigation";
+import { CheckCircleIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { z } from "zod";
+import NoEncontrado from "@/app/not-found";
 import { Aviso, BORDE, Cabecera, Insignia, ROJO, tonoDe } from "@/components/ui";
 import { leerPagosDeSocio, leerSocio } from "@/lib/datos";
 import { fechaCompleta, fechaCorta, fechaMedia, mayuscula, nombreMetodo, cuando, soles } from "@/lib/formato";
 import { mensajeCobro } from "@/lib/mensaje";
+import { rutaEditar } from "@/lib/rutas";
+import { useDatos } from "@/lib/usar-datos";
 import type { Pago, Socio } from "@/lib/tipos";
 import { MensajeWhatsApp } from "./mensaje";
-
-export const metadata: Metadata = { title: "Ficha del socio" };
 
 function textoEstado(s: Socio) {
   const d = s.dias_restantes;
@@ -19,17 +21,23 @@ function textoEstado(s: Socio) {
   return s.estado === "vence_pronto" ? `Vence ${cuando(d)}` : "Al día";
 }
 
-export default async function Ficha({ params, searchParams }: PageProps<"/socios/[id]">) {
-  const { id } = await params;
-  if (!z.uuid().safeParse(id).success) notFound();
-  const [{ pago }, socio, pagos] = await Promise.all([searchParams, leerSocio(id), leerPagosDeSocio(id)]);
-  if (!socio) notFound();
+export function Ficha() {
+  const parametros = useSearchParams();
+  const id = z.uuid().safeParse(parametros.get("id")).data;
+  const pago = parametros.get("pago");
+  const { datos, espera } = useDatos(`ficha-${id}-${pago}`, async () => {
+    const [socio, pagos] = id ? await Promise.all([leerSocio(id), leerPagosDeSocio(id)]) : [null, []];
+    return { socio, pagos };
+  });
+  if (!datos) return espera;
+  const { socio, pagos } = datos;
+  if (!socio) return <NoEncontrado />;
 
   const recien = pagos.find((p) => p.id === pago && !p.anulado_en);
   const cobrable = socio.activo && (socio.estado === "vencido" || socio.estado === "vence_pronto");
   const vencido = socio.estado === "vencido";
 
-  const datos = [
+  const resumen = [
     { titulo: "Plan", valor: socio.plan },
     { titulo: vencido ? "Debe" : "Renovación", valor: soles(socio.precio), rojo: vencido },
     {
@@ -51,7 +59,7 @@ export default async function Ficha({ params, searchParams }: PageProps<"/socios
         sinPago
         accion={
           <Link
-            href={`/socios/${socio.id}/editar`}
+            href={rutaEditar(socio.id)}
             aria-label="Editar socio"
             className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-white/10 lg:hover:bg-suave"
           >
@@ -76,7 +84,7 @@ export default async function Ficha({ params, searchParams }: PageProps<"/socios
           </div>
         )}
         <dl className="flex justify-between gap-4 border-b border-linea pb-4">
-          {datos.map((d) => (
+          {resumen.map((d) => (
             <div key={d.titulo}>
               <dt className="text-sm text-gris">{d.titulo}</dt>
               <dd className={`font-titulo text-2xl font-bold ${d.rojo ? "text-rojo" : ""}`}>{d.valor}</dd>

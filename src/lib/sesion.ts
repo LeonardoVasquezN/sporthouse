@@ -1,38 +1,35 @@
-import "server-only";
-import { cache } from "react";
-import { redirect } from "next/navigation";
-import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { createContext, useContext } from "react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase/cliente";
 
 export type Perfil = { id: string; nombre: string; rol: "duena" | "recepcion" };
 
-// Perfil activo de quien está conectado, o null. Se consulta una vez por visita.
-export const obtenerPerfil = cache(async (): Promise<Perfil | null> => {
-  const supabase = await crearClienteServidor();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) return null;
+/** Sesión guardada en este equipo, o null. Si falla la conexión, lanza error. */
+export async function leerSesion() {
+  const { data, error } = await supabase().auth.getSession();
+  if (error && isAuthRetryableFetchError(error)) throw error;
+  return data.session;
+}
 
-  const { data: perfil, error } = await supabase
+/** Perfil activo de quien entró, o null si no hay sesión o no tiene acceso. */
+export async function leerPerfil(): Promise<Perfil | null> {
+  const sesion = await leerSesion();
+  if (!sesion) return null;
+  const { data, error } = await supabase()
     .from("perfiles")
     .select("id, nombre, rol")
-    .eq("id", data.claims.sub)
+    .eq("id", sesion.user.id)
     .eq("activo", true)
     .maybeSingle();
   if (error) throw new Error("No se pudo leer el perfil", { cause: error });
-  return perfil as Perfil | null;
-});
-
-// Toda página y acción privada empieza por aquí.
-export async function requerirPerfil(): Promise<Perfil> {
-  return (await obtenerPerfil()) ?? redirect("/login");
+  return data as Perfil | null;
 }
 
-// Para acciones: si se cae la conexión devuelve null y el formulario no se pierde.
-export async function perfilParaAccion(): Promise<Perfil | null> {
-  let perfil: Perfil | null;
-  try {
-    perfil = await obtenerPerfil();
-  } catch {
-    return null;
-  }
-  return perfil ?? redirect("/login");
+export const ContextoPerfil = createContext<Perfil | null>(null);
+
+/** Dentro de las pantallas privadas siempre hay perfil. */
+export function usePerfil() {
+  const perfil = useContext(ContextoPerfil);
+  if (!perfil) throw new Error("Falta el perfil");
+  return perfil;
 }

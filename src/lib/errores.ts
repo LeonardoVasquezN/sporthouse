@@ -4,5 +4,3 @@ export function mensajeDeError(error: { code?: string; message: string }, porDef
   if (error.code === "42501") return "No tienes permiso para hacer esto.";
   return porDefecto;
 }
-
-export const SIN_CONEXION = "No hay conexión. Vuelve a intentar en un momento.";

@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* Colores tomados de /diseno */
+@theme {
+  --color-carbon: #141618;
+  --color-tinta: #17191c;
+  --color-gris: #5b6168;
+  --color-claro: #c3c7cc;
+  --color-linea: #e8eaec;
+  --color-borde: #cdd1d6;
+  --color-suave: #f1f3f4;
+  --color-avatar: #e6e9eb;
+  --color-rojo: #c01f26;
+  --color-rojo-oscuro: #a3151c;
+  --color-rojo-suave: #fbe3e3;
+  --color-rojo-marca: #ff5a52;
+  --color-verde: #0f7a40;
+  --color-verde-oscuro: #0b6b37;
+  --color-verde-suave: #ddf3e5;
+  --color-ambar: #7a4e00;
+  --color-ambar-suave: #ffefc9;
+}
+
+@theme inline {
+  --font-sans: var(--font-barlow), sans-serif;
+  --font-titulo: var(--font-barlow-condensed), sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    background: #fff;
+    color: var(--color-tinta);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-rojo);
+    outline-offset: 2px;
+  }
+  .bg-carbon :focus-visible {
+    outline-color: #fff;
+  }
+}
+
+.hexagono {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Edge agrega su propio ojo a las contraseñas; ya tenemos el nuestro. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

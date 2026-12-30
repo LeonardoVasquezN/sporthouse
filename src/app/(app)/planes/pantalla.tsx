@@ -1,20 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Cabecera } from "@/components/ui";
+import Link from "next/link";
+import { PlusIcon } from "@phosphor-icons/react";
+import { BORDE, Cabecera } from "@/components/ui";
 import { leerPlanes } from "@/lib/datos";
-import { usePerfil } from "@/lib/sesion";
+import { useSoloDuena } from "@/lib/sesion";
 import { useDatos } from "@/lib/usar-datos";
 import { FilaPlan } from "./fila-plan";
 
 export function Planes() {
-  const router = useRouter();
-  const esDuena = usePerfil().rol === "duena";
+  const esDuena = useSoloDuena();
   const { datos: planes, espera } = useDatos("planes", leerPlanes);
-  useEffect(() => {
-    if (!esDuena) router.replace("/");
-  }, [esDuena, router]);
   if (!esDuena) return null;
   if (!planes) return espera;
   return (
@@ -27,6 +23,9 @@ export function Planes() {
             <FilaPlan key={`${p.id}-${p.precio}-${p.activo}`} plan={p} />
           ))}
         </ul>
+        <Link href="/planes/nuevo" className={`${BORDE} mt-6`}>
+          <PlusIcon size={20} /> Nuevo plan
+        </Link>
       </div>
     </>
   );

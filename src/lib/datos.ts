@@ -13,24 +13,32 @@ function revisar<T>(r: { data: T; error: unknown }, que: string): NonNullable<T>
   return r.data;
 }
 
-/** Todos los socios, primero los que llevan más tiempo vencidos. */
-export async function leerSocios(): Promise<Socio[]> {
-  const socios: Socio[] = [];
+/** Junta todas las tandas de una consulta con orden fijo. */
+async function leerTodo<T>(
+  tanda: (desde: number, hasta: number) => PromiseLike<{ data: unknown; error: unknown }>,
+  que: string,
+): Promise<T[]> {
+  const filas: T[] = [];
   for (let desde = 0; ; desde += TANDA) {
-    const tanda = revisar(
-      await supabase()
+    const nuevas = revisar(await tanda(desde, desde + TANDA - 1), que) as T[];
+    filas.push(...nuevas);
+    if (nuevas.length < TANDA) return filas;
+  }
+}
+
+/** Todos los socios, primero los que llevan más tiempo vencidos. */
+export const leerSocios = () =>
+  leerTodo<Socio>(
+    (desde, hasta) =>
+      supabase()
         .from("socios_estado")
         .select("*")
         .order("vencimiento", { ascending: true, nullsFirst: false })
         .order("nombre")
         .order("id")
-        .range(desde, desde + TANDA - 1),
-      "los socios",
-    ) as Socio[];
-    socios.push(...tanda);
-    if (tanda.length < TANDA) return socios;
-  }
-}
+        .range(desde, hasta),
+    "los socios",
+  );
 
 export async function leerPorCobrar() {
   const activos = (await leerSocios()).filter((s) => s.activo);
@@ -72,6 +80,47 @@ export async function leerPagosDelDia(fecha: string) {
     anulados: pagos.filter((p) => p.anulado_en),
   };
 }
+
+export type Cobro = Pick<Pago, "fecha" | "monto" | "metodo">;
+
+/** Lo que entró entre dos días, sin los anulados. */
+export const leerCobros = (desdeDia: string, hastaDia: string) =>
+  leerTodo<Cobro>(
+    (desde, hasta) =>
+      supabase()
+        .from("pagos")
+        .select("fecha, monto, metodo")
+        .gte("fecha", desdeDia)
+        .lte("fecha", hastaDia)
+        .is("anulado_en", null)
+        .order("pagado_en")
+        .order("id")
+        .range(desde, hasta),
+    "los pagos del mes",
+  );
+
+/** Todos los pagos, también los anulados, del más antiguo al más nuevo. */
+export const leerTodosLosPagos = () =>
+  leerTodo<Pago>(
+    (desde, hasta) =>
+      supabase().from("pagos").select(CAMPOS_PAGO).order("pagado_en").order("id").range(desde, hasta),
+    "los pagos",
+  );
+
+/** Los pagos entre dos días, también los anulados. */
+export const leerPagosEntre = (desdeDia: string, hastaDia: string) =>
+  leerTodo<Pago>(
+    (desde, hasta) =>
+      supabase()
+        .from("pagos")
+        .select(CAMPOS_PAGO)
+        .gte("fecha", desdeDia)
+        .lte("fecha", hastaDia)
+        .order("pagado_en")
+        .order("id")
+        .range(desde, hasta),
+    "los pagos",
+  );
 
 export async function leerPlanes(): Promise<Plan[]> {
   return revisar(await supabase().from("planes").select("*").order("id"), "los planes") as Plan[];

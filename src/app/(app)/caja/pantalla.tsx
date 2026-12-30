@@ -8,8 +8,10 @@ import { esFecha, fechaCorta, hoyLima, nombreMetodo, soles, sumar } from "@/lib/
 import { usePerfil } from "@/lib/sesion";
 import { useDatos } from "@/lib/usar-datos";
 import type { Metodo } from "@/lib/tipos";
+import { DescargarPagos } from "./descargar";
 import { ElegirFecha } from "./elegir-fecha";
 import { FilaPago } from "./fila-pago";
+import { VistasCaja } from "./vistas";
 
 export function Caja() {
   const perfil = usePerfil();
@@ -48,6 +50,7 @@ export function Caja() {
       </Cabecera>
 
       <div className="px-5 pt-5 lg:px-9">
+        {esDuena && <VistasCaja actual="dia" />}
         {recien && (
           <div className="mb-4">
             <Aviso tono="verde" icono={<CheckCircleIcon size={22} weight="fill" />}>
@@ -81,6 +84,9 @@ export function Caja() {
               ))}
             </ul>
           </section>
+        )}
+        {esDuena && n + anulados.length > 0 && (
+          <DescargarPagos texto="Descargar este día" desde={fecha} hasta={fecha} />
         )}
       </div>
     </>

@@ -65,7 +65,7 @@ export function FormularioPago(props: {
                 onChange={() => setPlanId(p.id)}
                 className="sr-only"
               />
-              <b className="leading-5">{p.nombre}</b>
+              <b className="max-w-full leading-5 break-words">{p.nombre}</b>
               <span className="text-[#42474d]">{soles(p.precio)}</span>
             </label>
           ))}

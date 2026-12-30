@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/cliente";
 
@@ -32,4 +33,14 @@ export function usePerfil() {
   const perfil = useContext(ContextoPerfil);
   if (!perfil) throw new Error("Falta el perfil");
   return perfil;
+}
+
+/** Para las pantallas de la dueña: a los demás los lleva al inicio. */
+export function useSoloDuena() {
+  const router = useRouter();
+  const esDuena = usePerfil().rol === "duena";
+  useEffect(() => {
+    if (!esDuena) router.replace("/");
+  }, [esDuena, router]);
+  return esDuena;
 }

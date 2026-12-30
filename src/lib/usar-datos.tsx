@@ -52,6 +52,6 @@ export function useDatos<T>(clave: string, leer: () => Promise<T>) {
     refrescar();
   };
   if (r?.clave !== clave) return { espera: <Cargando /> };
-  if (r.fallo) return { espera: <ErrorPantalla retry={reintentar} /> };
+  if (r.fallo) return { espera: <ErrorPantalla retry={reintentar} />, fallo: true };
   return { datos: r.datos as T };
 }

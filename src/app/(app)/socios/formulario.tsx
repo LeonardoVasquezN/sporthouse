@@ -57,7 +57,7 @@ export function FormularioSocio({ socio, planes, esDuena }: { socio?: Socio; pla
               className="relative flex min-h-[70px] cursor-pointer flex-col items-center justify-center rounded-[14px] border border-borde px-2 text-center transition-colors hover:bg-suave has-checked:border-tinta has-checked:bg-suave has-checked:ring-1 has-checked:ring-tinta has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-rojo"
             >
               <input type="radio" name="plan" value={p.id} checked={p.id === plan} onChange={() => setPlan(p.id)} className="sr-only" />
-              <b>{p.nombre}</b>
+              <b className="max-w-full break-words">{p.nombre}</b>
               <span className="text-[#42474d]">{soles(p.precio)}</span>
             </label>
           ))}

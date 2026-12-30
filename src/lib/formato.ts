@@ -21,6 +21,19 @@ export function esFecha(f: unknown): f is string {
   return !Number.isNaN(d.getTime()) && aTexto(d) === f;
 }
 
+/** Día de Lima de un instante guardado con hora. */
+export const diaLima = (instante: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(new Date(instante));
+
+/** "AAAA-MM" */
+export const esMes = (m: unknown): m is string => typeof m === "string" && esFecha(`${m}-01`);
+export const finDeMes = (mes: string) => sumarPeriodo(`${mes}-01`, 1, -1);
+/** diciembre de 2026, o solo diciembre */
+export const nombreMes = (mes: string, conAnio = true) => {
+  const [a, m] = mes.split("-");
+  return conAnio ? `${MESES[Number(m) - 1]} de ${a}` : MESES[Number(m) - 1];
+};
+
 /** 16 dic */
 export const fechaCorta = (f: string) => {
   const [, m, d] = partes(f);
